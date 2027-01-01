@@ -9,13 +9,14 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Optional
 
-from fastapi import FastAPI, HTTPException, Query, Request, Response
+from fastapi import FastAPI, HTTPException, Header, Query, Request, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from app import APP_VERSION
 from app.agent import investigate_incident
 from app.approvals import (
+    approve_approval,
     create_approval,
     init_approvals,
     reject_approval,
@@ -66,6 +67,10 @@ class ApprovalRequest(BaseModel):
 
 
 class RejectionRequest(BaseModel):
+    approval_id: str
+
+
+class ApproveRequest(BaseModel):
     approval_id: str
 
 
@@ -211,6 +216,7 @@ def create_app(db_path: Optional[Path | str] = None) -> FastAPI:
             == "true"
             and request.url.path in {
                 "/api/approvals",
+                "/api/approvals/approve",
                 "/api/approvals/reject",
                 "/api/remediation/execute",
             }
@@ -453,6 +459,52 @@ def create_app(db_path: Optional[Path | str] = None) -> FastAPI:
                 status_code=400,
                 detail=str(exc),
             ) from exc
+
+    @application.post(
+        "/api/approvals/approve",
+        tags=["Remediation"],
+    )
+    def api_approve(
+        payload: ApproveRequest,
+        request: Request,
+        x_approver_token: str = Header(default=""),
+    ):
+        approver_token = os.environ.get("AGENTSHIELD_APPROVER_TOKEN", "")
+
+        if not approver_token or approver_token == os.environ.get(
+            "AGENTSHIELD_API_TOKEN"
+        ):
+            raise HTTPException(
+                status_code=503,
+                detail="A separate approver token is not configured",
+            )
+
+        if not hmac.compare_digest(
+            x_approver_token.encode(), approver_token.encode()
+        ):
+            _audit_safe(
+                actor="unknown",
+                event_type="remediation_approval",
+                resource=payload.approval_id,
+                action="approve",
+                decision="denied",
+            )
+            raise HTTPException(status_code=401, detail="Invalid approver token")
+
+        if not approve_approval(_get_db_path(request), payload.approval_id):
+            raise HTTPException(
+                status_code=404,
+                detail="Pending approval not found",
+            )
+
+        _audit_safe(
+            actor="approver",
+            event_type="remediation_approval",
+            resource=payload.approval_id,
+            action="approve",
+            decision="allowed",
+        )
+        return {"status": "approved"}
 
     @application.post(
         "/api/approvals/reject",

@@ -59,6 +59,7 @@ services:
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       AGENTSHIELD_DB_PATH: /app/data/agentshield.db
       AGENTSHIELD_DISABLE_REMEDIATION: "true"
+      AGENTSHIELD_APPROVER_TOKEN: ${AGENTSHIELD_APPROVER_TOKEN:-}
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
       OTEL_EXPORTER_OTLP_INSECURE: "true"
     ports:

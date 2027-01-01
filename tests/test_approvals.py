@@ -8,6 +8,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from app.approvals import (
+    approve_approval,
     create_approval,
     consume_approval,
     reject_approval,
@@ -69,6 +70,8 @@ def test_approval_can_only_be_consumed_once(tmp_path):
         db_path, "high_latency", "clear_latency"
     )
 
+    assert approve_approval(db_path, approval["approval_id"])
+
     result = consume_approval(db_path, approval["approval_id"])
 
     assert result["incident"] == "high_latency"
@@ -89,6 +92,8 @@ def test_expired_approval_is_persisted(tmp_path):
     expired_time = (
         datetime.now(timezone.utc) - timedelta(minutes=10)
     ).isoformat()
+
+    assert approve_approval(db_path, approval["approval_id"])
 
     with sqlite3.connect(db_path) as conn:
         conn.execute(
@@ -122,6 +127,8 @@ def test_concurrent_consumption_allows_only_one_success(tmp_path):
         db_path, "bad_deployment", "rollback_deployment"
     )
 
+    assert approve_approval(db_path, approval["approval_id"])
+
     approval_id = approval["approval_id"]
 
     def attempt_consumption():
@@ -140,3 +147,21 @@ def test_concurrent_consumption_allows_only_one_success(tmp_path):
     assert results.count("success") == 1
     assert results.count("rejected") == 1
     assert get_status(db_path, approval_id) == "used"
+
+
+def test_unapproved_request_cannot_be_consumed(tmp_path):
+    db_path = tmp_path / "approvals.db"
+    approval = create_approval(db_path, "high_latency", "clear_latency")
+
+    with pytest.raises(ValueError, match="not been approved"):
+        consume_approval(db_path, approval["approval_id"])
+
+    assert get_status(db_path, approval["approval_id"]) == "pending"
+
+
+def test_rejected_request_cannot_be_approved(tmp_path):
+    db_path = tmp_path / "approvals.db"
+    approval = create_approval(db_path, "high_latency", "clear_latency")
+    reject_approval(db_path, approval["approval_id"])
+
+    assert approve_approval(db_path, approval["approval_id"]) is False

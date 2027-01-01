@@ -72,12 +72,36 @@ def create_approval(db_path, incident, action):
     }
 
 
+def approve_approval(db_path, approval_id):
+    """Mark a pending, unexpired request as approved."""
+    init_approvals(db_path)
+    with _connect(db_path) as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        row = conn.execute(
+            "SELECT * FROM remediation_approvals WHERE id = ?",
+            (approval_id,),
+        ).fetchone()
+
+        if (
+            row is None
+            or row["status"] != "pending"
+            or _now() >= datetime.fromisoformat(row["expires_at"])
+        ):
+            return False
+
+        conn.execute(
+            "UPDATE remediation_approvals SET status = 'approved' WHERE id = ?",
+            (approval_id,),
+        )
+    return True
+
+
 def reject_approval(db_path, approval_id):
     with _connect(db_path) as conn:
         cursor = conn.execute(
             """UPDATE remediation_approvals
                SET status = 'rejected'
-               WHERE id = ? AND status = 'pending'""",
+               WHERE id = ? AND status IN ('pending', 'approved')""",
             (approval_id,),
         )
         return cursor.rowcount == 1
@@ -99,7 +123,10 @@ def consume_approval(db_path, approval_id):
             (approval_id,),
         ).fetchone()
 
-        if row is None or row["status"] != "pending":
+        if row is not None and row["status"] == "pending":
+            raise ValueError("Request has not been approved yet")
+
+        if row is None or row["status"] != "approved":
             raise ValueError(
                 "Approval is missing, rejected, or already used"
             )
@@ -110,7 +137,7 @@ def consume_approval(db_path, approval_id):
             conn.execute(
                 """UPDATE remediation_approvals
                    SET status = 'expired'
-                   WHERE id = ? AND status = 'pending'""",
+                   WHERE id = ? AND status = 'approved'""",
                 (approval_id,),
             )
             expired = True
@@ -118,7 +145,7 @@ def consume_approval(db_path, approval_id):
             cursor = conn.execute(
                 """UPDATE remediation_approvals
                    SET status = 'used'
-                   WHERE id = ? AND status = 'pending'""",
+                   WHERE id = ? AND status = 'approved'""",
                 (approval_id,),
             )
 

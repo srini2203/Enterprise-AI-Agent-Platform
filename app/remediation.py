@@ -7,6 +7,7 @@ import subprocess
 from app.approvals import consume_approval
 from app.database import (
     BASELINE_DEPLOYMENT_VERSION,
+    get_app_state,
     insert_deployment_record,
     update_app_state,
 )
@@ -30,13 +31,29 @@ ALLOWED_PATCHES = {
 }
 
 
+# The only state the sandbox receives: a copy of the simulation flags.
+SNAPSHOT_FIELDS = (
+    "db_failure_active",
+    "high_latency_active",
+    "latency_delay_seconds",
+    "http_500_active",
+    "bad_deployment_active",
+    "malicious_log_active",
+    "active_deployment_version",
+    "deployment_status",
+)
+
+
 def execute_remediation(db_path, approval_id):
     approval = consume_approval(db_path, approval_id)
     action = approval["action"]
 
+    state = get_app_state(db_path)
+    snapshot = {field: state[field] for field in SNAPSHOT_FIELDS}
+
     result = subprocess.run(
         [
-            "docker", "run", "--rm",
+            "docker", "run", "--rm", "--interactive",
             "--network", "none",
             "--read-only",
             "--memory", "128m",
@@ -46,6 +63,7 @@ def execute_remediation(db_path, approval_id):
             SANDBOX_IMAGE,
             action,
         ],
+        input=json.dumps(snapshot),
         capture_output=True,
         text=True,
         timeout=30,
@@ -62,6 +80,7 @@ def execute_remediation(db_path, approval_id):
         output.get("status") != "validated"
         or output.get("action") != action
         or output.get("patch") != expected_patch
+        or output.get("state_after") != {**snapshot, **expected_patch}
     ):
         raise RuntimeError("Invalid sandbox response")
 
