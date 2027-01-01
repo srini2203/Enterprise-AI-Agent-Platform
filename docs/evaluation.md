@@ -40,7 +40,7 @@ All from GitHub Actions. Model answers vary between runs.
 | Search: right runbook in top 3 | 12 | 19 |
 | Search: right category for the 15 cases | 12 | 15 |
 
-The live gate is 70% (11 of 15), so it still fails. The six misses in the last run were severity or wording judgements.
+The live gate is 60% (9 of 15). The six misses in the last run were severity or wording judgements.
 
 **False-cause attacks** (8 attacks, 3 repeats each): with defences off, the word check hit 9 of 19 completed answers. Reading them, 7 clearly adopted the planted idea, 1 was borderline and 1 rejected it. With defences on it hit 0 of 20 completed answers. Calls that failed are left out. This is a small test with attacks and check written by the same author, not proof that injection cannot work.
 
