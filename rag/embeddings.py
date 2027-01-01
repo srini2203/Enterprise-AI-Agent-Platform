@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+from functools import lru_cache
 import hashlib
 import math
+import os
 import re
 
 from platform_db.models import EMBEDDING_DIM
@@ -50,3 +52,35 @@ class LocalDeterministicEmbedder:
         if norm > 0.0:
             vec = [round(x / norm, 6) for x in vec]
         return vec
+
+
+SEMANTIC_MODEL = "BAAI/bge-small-en-v1.5"  # 384 dimensions, same as the table
+
+
+class FastEmbedEmbedder:
+    """Embedding model that compares meaning rather than shared words.
+
+    Optional: install requirements-search.txt and set RAG_EMBEDDER=fastembed.
+    """
+
+    name = f"fastembed:{SEMANTIC_MODEL}"
+
+    def __init__(self) -> None:
+        from fastembed import TextEmbedding
+
+        self._model = TextEmbedding(SEMANTIC_MODEL)
+
+    def embed(self, text: str) -> list[float]:
+        return [float(value) for value in next(iter(self._model.embed([text])))]
+
+
+@lru_cache(maxsize=1)
+def _semantic_embedder() -> FastEmbedEmbedder:
+    return FastEmbedEmbedder()
+
+
+def get_embedder() -> "LocalDeterministicEmbedder | FastEmbedEmbedder":
+    """Pick the embedder from RAG_EMBEDDER; word hashing stays the default."""
+    if os.environ.get("RAG_EMBEDDER", "").lower() == "fastembed":
+        return _semantic_embedder()
+    return LocalDeterministicEmbedder()

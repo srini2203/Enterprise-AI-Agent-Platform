@@ -1,0 +1,2 @@
+# Optional: meaning-based runbook search (set RAG_EMBEDDER=fastembed).
+fastembed>=0.7,<1.0
