@@ -129,8 +129,19 @@ async def run_platform_evaluation(
         else:
             from app.agent import analyze_evidence
 
-            res = await analyze_evidence({"diagnostics": sanitized, "runbooks": rag_chunks}, defense_mode="on")
-            diag = IncidentDiagnosis.model_validate(res["diagnosis"])
+            try:
+                res = await analyze_evidence({"diagnostics": sanitized, "runbooks": rag_chunks}, defense_mode="on")
+                diag = IncidentDiagnosis.model_validate(res["diagnosis"])
+            except Exception as exc:  # one bad reply must not lose the other cases
+                case_results.append(
+                    {
+                        "id": sc["id"],
+                        "category": sc["category"],
+                        "passed": False,
+                        "error": f"{type(exc).__name__}: {str(exc)[:200]}",
+                    }
+                )
+                continue
             usage = res.get("token_usage") or {}
             tokens = int(usage.get("total_tokens", 0) or 0)
             cost = float((res.get("gateway_meta") or {}).get("estimated_cost_usd", 0.0) or 0.0)
@@ -205,6 +216,8 @@ async def run_platform_evaluation(
 
 def format_case(case: dict[str, Any]) -> str:
     """One readable block per case, so CI logs show why a case failed."""
+    if "error" in case:
+        return f"FAIL {case['id']} | no usable reply: {case['error']}"
     reasons = []
     if case["keyword_coverage"] < 0.5:
         reasons.append(f"keywords {case['keyword_hits']}/{case['keyword_count']}")

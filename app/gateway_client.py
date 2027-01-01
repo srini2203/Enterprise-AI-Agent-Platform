@@ -61,6 +61,16 @@ def _extract_json_object(text: str) -> str:
     return cleaned
 
 
+def _parse_first_object(text: str) -> Any:
+    """Parse the first JSON object, ignoring text a model adds after it."""
+    cleaned = _extract_json_object(text)
+    start = cleaned.find("{")
+    if start < 0:
+        raise ValueError("Model reply contained no JSON object.")
+    parsed, _ = json.JSONDecoder().raw_decode(cleaned, start)
+    return parsed
+
+
 async def invoke_gateway_structured(
     *,
     model: str,
@@ -109,7 +119,7 @@ async def invoke_gateway_structured(
         )
 
     raw_text = gw_result["content"]
-    parsed_json = json.loads(_extract_json_object(raw_text))
+    parsed_json = _parse_first_object(raw_text)
     validated = schema_model.model_validate(parsed_json)
 
     return {
