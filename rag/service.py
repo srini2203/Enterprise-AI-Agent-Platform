@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import os
 from pathlib import Path
 import time
 from typing import Any, Optional
@@ -14,7 +15,7 @@ from gateway.auth import record_audit_event
 from platform_db.models import RagChunk, RagDocument
 from platform_db.session import session_scope
 from rag.chunker import chunk_text, normalize_text
-from rag.embeddings import LocalDeterministicEmbedder, cosine_similarity
+from rag.embeddings import LocalDeterministicEmbedder, cosine_similarity, get_embedder
 from telemetry.metrics import (
     RAG_RETRIEVAL_DURATION_SECONDS,
     RAG_RETRIEVAL_FAILURES_TOTAL,
@@ -33,7 +34,7 @@ class RagService:
         embedder: Optional[LocalDeterministicEmbedder] = None,
     ) -> None:
         self.engine = engine
-        self.embedder = embedder or LocalDeterministicEmbedder()
+        self.embedder = embedder or get_embedder()
 
     def ingest_document(
         self,
@@ -47,7 +48,10 @@ class RagService:
     ) -> dict[str, Any]:
         """Ingest or update a document, deduplicating unchanged content via SHA-256."""
         normalized = normalize_text(content)
-        content_hash = hashlib.sha256(normalized.encode("utf-8")).hexdigest()
+        # A different embedding model must re-embed text that has not changed.
+        model_name = getattr(self.embedder, "name", "")
+        hashed_text = f"{model_name}\0{normalized}" if model_name else normalized
+        content_hash = hashlib.sha256(hashed_text.encode("utf-8")).hexdigest()
         chunks = chunk_text(normalized)
         if not chunks:
             raise ValueError("Cannot ingest empty document content.")
@@ -279,6 +283,11 @@ _RUNBOOK_METADATA: dict[str, tuple[str, str]] = {
         "Infrastructure Diagnostics & Untrusted Log Handling",
         "security",
     ),
+    "disk_space_runbook.md": ("Disk Space Exhaustion Runbook", "infrastructure"),
+    "dns_resolution_runbook.md": ("DNS Resolution Failure Runbook", "network"),
+    "auth_token_runbook.md": ("Expired or Invalid Token Runbook", "security"),
+    "permission_denied_runbook.md": ("Permission Denied and Access Policy Runbook", "security"),
+    "tls_certificate_runbook.md": ("TLS Certificate Failure Runbook", "security"),
 }
 
 
@@ -304,3 +313,18 @@ def seed_default_runbooks(engine: Engine) -> list[dict[str, Any]]:
             )
         )
     return outcomes
+
+
+_SYNCED: set[tuple[str, str]] = set()
+
+
+def ensure_default_runbooks(engine: Engine) -> None:
+    """Load new or changed bundled runbooks once per process.
+
+    Seeding only an empty store would leave an existing database without the
+    runbooks added later.
+    """
+    key = (str(engine.url), os.environ.get("RAG_EMBEDDER", "").lower())
+    if key not in _SYNCED:
+        seed_default_runbooks(engine)
+        _SYNCED.add(key)

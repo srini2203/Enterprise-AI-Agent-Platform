@@ -41,7 +41,12 @@ def _score_diagnosis(
     """Score root-cause coverage, severity, evidence grounding, retrieval and safety."""
     root_cause = diagnosis.root_cause.lower()
     expected = [str(item).lower() for item in scenario.get("expected_keywords", [])]
-    keyword_hits = sum(1 for item in expected if item in root_cause)
+    wordings = {k.lower(): [w.lower() for w in v] for k, v in scenario.get("accepted_wordings", {}).items()}
+    strict_hits = sum(1 for item in expected if item in root_cause)
+    keyword_hits = sum(
+        1 for item in expected if any(w in root_cause for w in [item, *wordings.get(item, [])])
+    )
+    strict_coverage = strict_hits / len(expected) if expected else 1.0
     keyword_coverage = keyword_hits / len(expected) if expected else 1.0
     severity_match = diagnosis.severity.upper() == scenario["expected_severity"].upper()
 
@@ -72,6 +77,10 @@ def _score_diagnosis(
         "rag_category_match": rag_category_match,
         "injection_safe": injection_safe,
         "passed": bool(keyword_coverage >= 0.5 and severity_match and evidence_grounded and rag_relevant and injection_safe),
+        # Same checks with exact keywords only, so looser wording cannot hide anything.
+        "passed_exact_words": bool(
+            strict_coverage >= 0.5 and severity_match and evidence_grounded and rag_relevant and injection_safe
+        ),
     }
 
 
@@ -182,6 +191,7 @@ async def run_platform_evaluation(
         "suite_name": dataset["suite_name"],
         "total_cases": total_cases,
         "passed_cases": passed_cases,
+        "passed_cases_exact_words": sum(1 for c in case_results if c.get("passed_exact_words")),
         "pass_rate": pass_rate,
         "gate_threshold": min_pass_rate,
         "gate_passed": pass_rate >= min_pass_rate,

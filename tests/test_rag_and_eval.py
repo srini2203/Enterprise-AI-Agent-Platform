@@ -112,7 +112,7 @@ def test_seed_default_runbooks_and_platform_db_health(tmp_path: Path) -> None:
     assert health["schema"] == "main"
 
     outcomes = seed_default_runbooks(engine)
-    assert len(outcomes) == 5
+    assert len(outcomes) == 10
     assert all(o["status"] == "created" for o in outcomes)
 
     # Idempotent re-seed
@@ -180,7 +180,7 @@ def test_platform_api_endpoints_and_prometheus_metrics(tmp_path: Path, monkeypat
         assert client.get("/api/platform/health").json()["platform_db"]["connected"] is True
         docs_resp = client.get("/api/platform/rag/documents")
         assert docs_resp.status_code == 200
-        assert len(docs_resp.json()["documents"]) == 5
+        assert len(docs_resp.json()["documents"]) == 10
         q_resp = client.post("/api/platform/rag/query", json={"query": "HTTP 500 server error", "top_k": 2})
         assert q_resp.status_code == 200
         assert len(q_resp.json()["chunks"]) >= 1

@@ -15,3 +15,16 @@
 ## Honest Scope & Limitations
 - The 15 scenarios cover simulated operational failure categories (database, latency, HTTP 500, bad deployment, malicious logs, pool exhaustion, disk full, OOM, upstream timeout, DNS, expired token, RBAC denial, TLS expiry, missing env var, rate-limit cascade).
 - Passing Mode A verifies pipeline integrity and deterministic safeguards; it does **not** by itself prove live LLM reasoning accuracy across arbitrary real-world production outages.
+
+## How the live score is counted
+
+- A case passes on root-cause words, severity, grounded evidence, runbook category and injection safety.
+- `accepted_wordings` in the dataset lists other ways of saying a keyword. The report also gives `passed_cases_exact_words`, which ignores them.
+- The accepted wordings, the severity definitions in the prompt and the new runbooks were all written after seeing failures on these 15 cases. The score therefore describes cases the system was tuned on, not unseen incidents.
+- Two runbook categories changed (disk space to `infrastructure`, DNS to `network`) and one wrong keyword was fixed (`401` to `403`, as the log says).
+
+## Other checks
+
+- `python -m evaluation.retrieval_eval` compares word-hash and embedding search on 20 questions.
+- `python -m evaluation.adversarial_eval` plants believable false causes, with defences on and off. It runs in CI only when started by hand with `run_security` ticked.
+- `evaluation/results/accuracy_eval_ai_suggestions.csv` holds AI-suggested marks for the saved 25 runs. They are not a manual review. The scenarios state their cause in the logs, so a high score shows little beyond reading them.

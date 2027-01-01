@@ -39,3 +39,9 @@ These AgentShield API routes are protected by the API's `/api/*` Bearer-token mi
 ## Future production improvements
 
 A production retrieval stack should evaluate a stronger embedding model, benchmark retrieval against a labeled query/document set, measure recall and relevance, support document-level authorization, and establish ingestion provenance and lifecycle policies before indexing sensitive operational knowledge.
+
+## Optional embedding model
+
+Install `requirements-search.txt` and set `RAG_EMBEDDER=fastembed` to search by meaning with `BAAI/bge-small-en-v1.5` (384 dimensions). The default stays word hashing. Changing the setting re-embeds the bundled runbooks; documents you added yourself must be ingested again. The model needs extra memory, so check the host before enabling it.
+
+The search query includes up to three warning or error messages, cut to 200 characters each. Log text is untrusted, and it can influence which bundled runbook is retrieved.

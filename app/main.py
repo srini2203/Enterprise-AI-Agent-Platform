@@ -611,15 +611,12 @@ def create_app(db_path: Optional[Path | str] = None) -> FastAPI:
     @application.get("/api/platform/rag/documents", tags=["Platform"])
     def api_platform_rag_documents() -> dict:
         from platform_db.session import init_platform_db
-        from rag.service import RagService, seed_default_runbooks
+        from rag.service import RagService, ensure_default_runbooks
 
         engine = init_platform_db()
         rag = RagService(engine)
-        docs = rag.list_documents()
-        if not docs:
-            seed_default_runbooks(engine)
-            docs = rag.list_documents()
-        return {"documents": docs}
+        ensure_default_runbooks(engine)
+        return {"documents": rag.list_documents()}
 
     @application.post("/api/platform/rag/ingest", tags=["Platform"])
     def api_platform_rag_ingest(payload: RagIngestRequest) -> dict:
@@ -639,12 +636,11 @@ def create_app(db_path: Optional[Path | str] = None) -> FastAPI:
     @application.post("/api/platform/rag/query", tags=["Platform"])
     def api_platform_rag_query(payload: RagQueryRequest) -> dict:
         from platform_db.session import init_platform_db
-        from rag.service import RagService, seed_default_runbooks
+        from rag.service import RagService, ensure_default_runbooks
 
         engine = init_platform_db()
         rag = RagService(engine)
-        if not rag.list_documents():
-            seed_default_runbooks(engine)
+        ensure_default_runbooks(engine)
         chunks = rag.retrieve(payload.query, top_k=payload.top_k, category=payload.category, actor="api")
         return {"chunks": chunks}
 
