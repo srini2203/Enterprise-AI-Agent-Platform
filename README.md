@@ -4,7 +4,7 @@
 
 **AgentShield** is the reference application running on this platform. It investigates simulated incidents using read-only diagnostics, retrieves runbooks, and routes model requests through a centralized LLM Gateway. Hosted remediation is disabled.
 
-**Status (1 January 2027):** portfolio demo, not production-ready. The live model check passes 9 of 15 cases (60%). See the [release evidence](#release-evidence) for scope and limitations.
+**Status (1 January 2027):** completed portfolio project (a demo, not a production system). The live model check passes 9 of 15 cases (60%). See the [release evidence](#release-evidence) for scope and limitations.
 
 ---
 
@@ -106,6 +106,15 @@ The hosted simulator uses ephemeral SQLite. Platform records use PostgreSQL and 
 Deterministic and mock-provider benchmarks measure pipeline behavior. They do not guarantee live provider availability, semantic retrieval quality, or immunity to prompt injection.
 
 ---
+
+## Future Improvements
+
+- Measure the live model on new test cases that were not used while tuning prompts and runbooks.
+- Manually review the saved AI answers.
+- Turn on embedding-based runbook search in the hosted deployment.
+- Try a stronger model when provider quota and availability allow.
+- Verify the Ollama fallback with a real model.
+- Collect hosted traces and metrics in a dashboard.
 
 ## Standalone LLM Gateway Walkthrough
 
