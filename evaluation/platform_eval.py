@@ -91,10 +91,14 @@ def _root_cause_summary(exc: BaseException) -> str:
     while seen.__cause__ or seen.__context__:
         seen = seen.__cause__ or seen.__context__
     text = str(seen)
-    limits = sorted(set(re.findall(r'"quotaId":\s*"([A-Za-z0-9_-]+)"', text)))
-    return " ".join(
-        part for part in (type(seen).__name__, str(getattr(seen, "status_code", "")), " ".join(limits)) if part
-    )
+    response = getattr(seen, "response", None)
+    status = getattr(seen, "status_code", None) or getattr(response, "status_code", "")
+    try:
+        text += str(response.text)
+    except Exception:  # no body to read
+        pass
+    limits = sorted(set(re.findall(r'"(?:quotaId|quotaValue|status)":\s*"([A-Za-z0-9_-]+)"', text)))
+    return " ".join(part for part in (type(seen).__name__, str(status or ""), " ".join(limits)) if part)
 
 
 async def _with_retries(call, waits: tuple[float, ...] = (20.0, 40.0)) -> dict[str, Any]:
