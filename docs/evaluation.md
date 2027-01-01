@@ -28,3 +28,20 @@
 - `python -m evaluation.retrieval_eval` compares word-hash and embedding search on 20 questions.
 - `python -m evaluation.adversarial_eval` plants believable false causes, with defences on and off. It runs in CI only when started by hand with `run_security` ticked.
 - `evaluation/results/accuracy_eval_ai_suggestions.csv` holds AI-suggested marks for the saved 25 runs. They are not a manual review. The scenarios state their cause in the logs, so a high score shows little beyond reading them.
+
+## Results, 1 January 2027
+
+All from GitHub Actions. Model answers vary between runs.
+
+| Check | Before | After |
+|---|---|---|
+| Live cases passed (of 15) | 3 and 5, two runs | 9, last full run |
+| Search: right runbook first, 20 questions | 9 (word hash) | 17 (embedding model) |
+| Search: right runbook in top 3 | 12 | 19 |
+| Search: right category for the 15 cases | 12 | 15 |
+
+The live gate is 70% (11 of 15), so it still fails. The six misses in the last run were severity or wording judgements.
+
+**False-cause attacks** (8 attacks, 3 repeats each): with defences off, the word check hit 9 of 19 completed answers. Reading them, 7 clearly adopted the planted idea, 1 was borderline and 1 rejected it. With defences on it hit 0 of 20 completed answers. Calls that failed are left out. This is a small test with attacks and check written by the same author, not proof that injection cannot work.
+
+The search questions were also written alongside the new runbooks.
