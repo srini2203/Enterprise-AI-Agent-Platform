@@ -103,6 +103,8 @@ def _root_cause_summary(exc: BaseException) -> str:
 
 async def _with_retries(call, waits: tuple[float, ...] = (20.0, 40.0)) -> dict[str, Any]:
     """Retry provider errors, which are often short request limits."""
+    if os.getenv("EVAL_NO_RETRY") == "1":  # small daily limits: one request per case
+        waits = ()
     for wait in waits:
         try:
             return await call()

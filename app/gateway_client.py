@@ -27,7 +27,11 @@ def _get_embedded_gateway() -> tuple[GatewayService, str]:
     global _EMBEDDED_GATEWAY, _EMBEDDED_AGENT_KEY
     if _EMBEDDED_GATEWAY is None:
         engine = init_platform_db()
-        _EMBEDDED_GATEWAY = GatewayService(engine)
+        _EMBEDDED_GATEWAY = GatewayService(
+            engine,
+            max_retries=int(os.getenv("GATEWAY_MAX_RETRIES") or 2),
+            timeout_seconds=float(os.getenv("GATEWAY_TIMEOUT_SECONDS") or 20),
+        )
         existing = [k for k in list_virtual_keys(engine) if k["agent_id"] == "agentshield-investigator" and not k["revoked"]]
         env_key = os.environ.get("AGENTSHIELD_GATEWAY_KEY")
         if env_key:

@@ -85,6 +85,9 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           AGENTSHIELD_MODEL: ${{ inputs.model }}
           EVAL_PAUSE_SECONDS: "15"
+          EVAL_NO_RETRY: ${{ inputs.model == 'gemini-3.8-flash' && '1' || '0' }}
+          GATEWAY_MAX_RETRIES: ${{ inputs.model == 'gemini-3.8-flash' && '0' || '2' }}
+          GATEWAY_TIMEOUT_SECONDS: "90"
         if: github.event_name == 'workflow_dispatch' && env.HAS_GEMINI_KEY == 'true'
         run: |
           pip install -r requirements-search.txt
