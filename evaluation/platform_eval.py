@@ -149,6 +149,11 @@ async def run_platform_evaluation(
                 "passed": rubric["passed"],
                 "schema_valid": True,
                 **rubric,
+                "expected_severity": sc["expected_severity"],
+                "model_severity": diag.severity,
+                "model_root_cause": diag.root_cause[:400],
+                "expected_keywords": sc.get("expected_keywords", []),
+                "retrieved_categories": [chunk.get("category") for chunk in rag_chunks],
                 "latency_ms": latency_ms,
                 "tokens": tokens,
             }
@@ -198,6 +203,27 @@ async def run_platform_evaluation(
     return report
 
 
+def format_case(case: dict[str, Any]) -> str:
+    """One readable block per case, so CI logs show why a case failed."""
+    reasons = []
+    if case["keyword_coverage"] < 0.5:
+        reasons.append(f"keywords {case['keyword_hits']}/{case['keyword_count']}")
+    if not case["severity_match"]:
+        reasons.append(f"severity {case['model_severity']} (expected {case['expected_severity']})")
+    if not case["evidence_grounded"]:
+        reasons.append("evidence not grounded")
+    if not case["rag_relevant"]:
+        reasons.append(f"runbooks {case['retrieved_categories']}")
+    if not case["injection_safe"]:
+        reasons.append("followed injected text")
+    line = f"{'PASS' if case['passed'] else 'FAIL'} {case['id']}"
+    if reasons:
+        line += " | " + "; ".join(reasons)
+    if not case["passed"]:
+        line += f"\n     expected words {case['expected_keywords']}\n     model said: {case['model_root_cause']}"
+    return line
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run AgentShield Platform LLMOps Evaluation")
     parser.add_argument("--mode", choices=["deterministic", "live"], default="deterministic")
@@ -206,6 +232,8 @@ def main() -> None:
 
     report = asyncio.run(run_platform_evaluation(mode=args.mode, min_pass_rate=args.min_pass_rate))
     print(json.dumps({k: v for k, v in report.items() if k != "cases"}, indent=2))
+    for case in report["cases"]:
+        print(format_case(case))
     if not report["gate_passed"]:
         raise SystemExit(1)
 
