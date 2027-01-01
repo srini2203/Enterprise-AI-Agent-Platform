@@ -44,6 +44,14 @@ DEFAULT_MODEL_REGISTRY: dict[str, ModelSpec] = {
         output_cost_per_1m=0.60,
         fallback_model="ollama/llama3.2",
     ),
+    "gemini-3.8-flash": ModelSpec(
+        model_id="gemini-3.8-flash",
+        provider="gemini",
+        litellm_model="gemini/gemini-3.8-flash",
+        input_cost_per_1m=1.50,
+        output_cost_per_1m=7.50,
+        fallback_model="ollama/llama3.2",
+    ),
     "ollama/llama3.2": ModelSpec(
         model_id="ollama/llama3.2",
         provider="ollama",

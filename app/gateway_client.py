@@ -14,7 +14,9 @@ from gateway.service import GatewayService
 from platform_db.session import init_platform_db
 from telemetry.otel import inject_trace_headers
 
-ALLOWED_AGENT_MODELS = ["gemini-3.5-flash-lite", "ollama/llama3.2"]
+ALLOWED_AGENT_MODELS = list(dict.fromkeys(
+    ["gemini-3.5-flash-lite", os.getenv("AGENTSHIELD_MODEL") or "gemini-3.5-flash-lite", "ollama/llama3.2"]
+))
 
 _EMBEDDED_GATEWAY: Optional[GatewayService] = None
 _EMBEDDED_AGENT_KEY: Optional[str] = None

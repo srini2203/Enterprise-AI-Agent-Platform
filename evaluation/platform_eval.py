@@ -11,7 +11,7 @@ import time
 from typing import Any
 import uuid
 
-from app.agent import IncidentDiagnosis, _build_rag_query_from_diagnostics, _sanitize_evidence, _validate_diagnostics
+from app.agent import MODEL_NAME, IncidentDiagnosis, _build_rag_query_from_diagnostics, _sanitize_evidence, _validate_diagnostics
 from platform_db.models import EvaluationRun
 from platform_db.session import init_platform_db, session_scope
 from rag.service import RagService, seed_default_runbooks
@@ -199,6 +199,7 @@ async def run_platform_evaluation(
     report = {
         "run_id": f"eval_{uuid.uuid4().hex[:12]}",
         "mode": mode,
+        "model": "deterministic-replay" if mode == "deterministic" else MODEL_NAME,
         "evaluation_semantics": "deterministic_pipeline_replay_not_model_accuracy" if mode == "deterministic" else "live_model_quality_rubric",
         "suite_name": dataset["suite_name"],
         "total_cases": total_cases,
@@ -222,7 +223,7 @@ async def run_platform_evaluation(
                 id=report["run_id"],
                 mode=mode,
                 suite_name=dataset["suite_name"],
-                model="deterministic-replay" if mode == "deterministic" else "gemini-3.5-flash-lite",
+                model="deterministic-replay" if mode == "deterministic" else MODEL_NAME,
                 total_cases=total_cases,
                 passed_cases=passed_cases,
                 pass_rate=pass_rate,

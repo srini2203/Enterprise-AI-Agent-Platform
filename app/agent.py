@@ -18,7 +18,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 load_dotenv()
 
-MODEL_NAME = "gemini-3.5-flash-lite"
+MODEL_NAME = os.getenv("AGENTSHIELD_MODEL") or "gemini-3.5-flash-lite"
 
 ALLOWED_TOOLS = {
     "get_application_logs",
