@@ -76,7 +76,7 @@ flowchart TD
 - Read-only MCP diagnostic tools and bounded diagnostic access.
 - RAG-based retrieval of operational runbooks.
 - Untrusted-log handling and prompt-injection defenses.
-- Local, expiring, single-use remediation approval records. The shared API token does not independently verify a human approver. Hosted remediation is disabled.
+- Local, expiring, single-use remediation approval records. Approving needs a separate approver token, and a Docker sandbox tries the fix on a copy of the simulator state first. Hosted remediation is disabled.
 
 ### Data and Observability
 - PostgreSQL + pgvector for platform metadata, virtual keys, audit/usage records, and RAG data.
@@ -93,7 +93,7 @@ flowchart TD
 - **Release:** [commit 18358ee](https://github.com/srini2203/Enterprise-AI-Agent-Platform/commit/18358eee77a9de5073d0a0b1ff95b15404a0dbbe). Render reported the API, gateway and dashboard live on this revision.
 - **CI:** [run 51906715293](https://github.com/srini2203/Enterprise-AI-Agent-Platform/actions/runs/51906715293) passed Python quality and tests, PostgreSQL integration, Docker builds, and Terraform/DevSecOps checks. **102 tests passed** with one PostgreSQL test skipped in the default suite and run separately.
 - **Live smoke test:** on 26 December 2026, authenticated Gemini inference and a hosted structured investigation passed with fallback disabled. Render logs confirmed HTTP 200 for the gateway and investigation requests.
-- **Deterministic evaluation:** **15/15** cases passed. The gateway benchmark used mock providers and passed all controlled fallback trials.
+- **Pipeline check (no model called):** **15/15** cases ran through retrieval, schema and rubric checks. The replayed diagnosis is built from each case's expected answer, so this is **not** a measure of accuracy. The gateway benchmark used mock providers and passed all controlled fallback trials.
 - **Historical evaluations:** **24/25** root-cause investigations completed. The checked-in review CSV is pending manual scoring, so accuracy remains unverified. The paired security review recorded **1/30** attack successes with defenses OFF and **0/30** with defenses ON.
 
 The live-model CI gate was skipped. The smoke test establishes a successful request, not a 15-case live accuracy score. Historical platform-data requests returned HTTP 200; the local dashboard view was also tested with healthy and unavailable services.

@@ -18,7 +18,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from app.database import resolve_db_path
+from app.database import resolve_db_path  # noqa: E402 - needs the path set above
 
 API_HOSTPORT = os.environ.get("AGENTSHIELD_API_HOSTPORT")
 
@@ -499,12 +499,13 @@ def _render_approvals(observability):
 
     statuses = [
         ("Pending", "pending"),
+        ("Approved", "approved"),
         ("Used", "used"),
         ("Rejected", "rejected"),
         ("Expired", "expired"),
     ]
 
-    cols = st.columns(4)
+    cols = st.columns(len(statuses))
 
     for col, (label, key) in zip(cols, statuses):
         col.metric(
@@ -525,8 +526,8 @@ def _render_approvals(observability):
         st.info("No approval records yet.")
 
     st.caption(
-        "Remediation requires an explicit approval and a predefined action. "
-        "Docker validates the patch; trusted host-side code applies it."
+        "Remediation needs a separate approver token and a predefined action. "
+        "Docker tries the fix on a copy of the state; host code then applies it."
     )
 
 

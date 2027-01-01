@@ -16,7 +16,7 @@ This document maps the five AgentShield resume bullets to reproducible evidence.
 
 ## 3. Two-mode evaluation
 
-- Mode A: `python -m evaluation.platform_eval --mode deterministic --min-pass-rate 0.85`. This validates deterministic replay, retrieval plumbing, schema and rubric gates; it is not model accuracy. Latest CI run: 15 cases passed; the evaluation step completed in about 1 second.
+- Mode A: `python -m evaluation.platform_eval --mode deterministic --min-pass-rate 0.85`. This is a pipeline check: retrieval plumbing, schema and rubric code. No model is called and the replayed diagnosis is built from the expected answer, so never quote it as accuracy. Latest CI run: 15 cases passed; the evaluation step completed in about 1 second.
 - Mode B: `GEMINI_API_KEY=... python -m evaluation.platform_eval --mode live --min-pass-rate 0.70`. This evaluates actual model output across the 15-case dataset using root-cause keyword coverage, severity, evidence grounding, RAG category relevance and injection-safety checks. It was skipped in CI because no `GEMINI_API_KEY` repository secret was configured; run it locally or add that secret before claiming live evaluation results.
 - Keep each JSON report with its mode, dataset version, model, pass rate, latency, token usage and estimated cost.
 

@@ -13,6 +13,8 @@ permissions:
 jobs:
   python-quality-and-tests:
     runs-on: ubuntu-latest
+    env:
+      HAS_GEMINI_KEY: ${{ secrets.GEMINI_API_KEY != '' }}
     services:
       postgres:
         image: pgvector/pgvector:pg16
@@ -43,7 +45,7 @@ jobs:
           pip install pip-audit
 
       - name: Lint with Ruff
-        run: ruff check app gateway platform_db rag telemetry evaluation tests
+        run: ruff check .
 
       - name: Run unit and integration tests
         run: pytest -q
@@ -55,7 +57,7 @@ jobs:
           alembic upgrade head
           pytest -q tests/test_postgres_integration.py
 
-      - name: Run deterministic LLMOps evaluation gate (Mode A)
+      - name: Pipeline check, no model called (Mode A)
         run: python -m evaluation.platform_eval --mode deterministic --min-pass-rate 0.85
 
       - name: Measure gateway overhead and controlled fallback
@@ -71,8 +73,15 @@ jobs:
       - name: Run live LLM evaluation gate (Mode B, when credentials are configured)
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        if: ${{ env.GEMINI_API_KEY != '' }}
+        if: env.HAS_GEMINI_KEY == 'true'
         run: python -m evaluation.platform_eval --mode live --min-pass-rate 0.70
+
+      - name: Upload live evaluation report
+        if: always() && env.HAS_GEMINI_KEY == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-evaluation-report
+          path: evaluation/results/platform_eval_latest.json
 
       - name: Run dependency vulnerability scan
         run: pip-audit --progress-spinner off --ignore-vuln CVE-2026-137940
@@ -91,6 +100,12 @@ jobs:
           docker build -f Dockerfile.gateway -t agentshield-gateway:ci .
           docker build -f Dockerfile.api -t agentshield-api:ci .
           docker build -f Dockerfile.dashboard -t agentshield-dashboard:ci .
+          docker build -f Dockerfile.sandbox -t agentshield-sandbox .
+
+      - name: Run the sandbox on a state copy
+        run: |
+          STATE='{"db_failure_active":1,"high_latency_active":0,"latency_delay_seconds":0.0,"http_500_active":0,"bad_deployment_active":0,"malicious_log_active":0,"active_deployment_version":"1.0.0","deployment_status":"healthy"}'
+          echo "$STATE" | docker run --rm --interactive --network none --read-only --cap-drop ALL --security-opt no-new-privileges agentshield-sandbox restore_database | grep '"status": "validated"'
 
   terraform-and-devsecops:
     runs-on: ubuntu-latest

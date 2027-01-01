@@ -12,6 +12,7 @@ Configuration is supplied through environment variables. For local development, 
 | `DATABASE_URL` | Platform DB | Secondary database URL fallback if `PLATFORM_DATABASE_URL` is unset |
 | `AGENTSHIELD_DB_PATH` | AgentShield API | SQLite file for incident simulator state, logs, and approvals |
 | `AGENTSHIELD_API_TOKEN` | API, dashboard | Bearer token protecting AgentShield `/api/*` routes |
+| `AGENTSHIELD_APPROVER_TOKEN` | API | Second token, different from the API token, required to approve remediation |
 | `DASHBOARD_PASSWORD` | Dashboard | Password gate for the Streamlit dashboard |
 | `AGENTSHIELD_API_URL` | Dashboard | Base URL of the AgentShield API |
 | `AGENTSHIELD_GATEWAY_URL` | API | Base URL of the standalone LLM Gateway |
@@ -57,6 +58,7 @@ Create `.env` with values appropriate for your environment:
 AGENTSHIELD_ENV=development
 GEMINI_API_KEY=
 AGENTSHIELD_API_TOKEN=
+AGENTSHIELD_APPROVER_TOKEN=
 DASHBOARD_PASSWORD=
 GATEWAY_ADMIN_TOKEN=local-admin-change-me
 AGENTSHIELD_GATEWAY_KEY=

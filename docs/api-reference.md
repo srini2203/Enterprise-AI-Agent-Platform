@@ -96,9 +96,10 @@ The RAG service uses the configured deterministic 384-dimensional feature-hashed
 
 | Method | Path | Purpose |
 |---|---|---|
-| POST | `/api/approvals` | Creates a time-limited approval for an allowlisted incident/action pair |
+| POST | `/api/approvals` | Creates a time-limited pending request for an allowlisted incident/action pair |
+| POST | `/api/approvals/approve` | Approves a pending request; needs the `X-Approver-Token` header |
 | POST | `/api/approvals/reject` | Rejects a pending approval |
-| POST | `/api/remediation/execute` | Consumes a valid approval and runs the configured remediation validation/execution path |
+| POST | `/api/remediation/execute` | Consumes an approved request and runs the configured remediation validation/execution path |
 
 These routes are intentionally disabled in the Render hosted-demo configuration. In local development, approvals are single-use and expire after five minutes. Only allowlisted incident/action combinations are accepted. Do not enable remediation in a public deployment without reviewing the threat model, sandbox isolation, operator authorization, and recovery procedures.
 
