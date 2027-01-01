@@ -153,7 +153,7 @@ async def run_platform_evaluation(
     latencies: list[float] = []
 
     pause = float(os.getenv("EVAL_PAUSE_SECONDS") or 0)
-    for index, sc in enumerate(scenarios[:1] if mode == "live" else scenarios):
+    for index, sc in enumerate(scenarios):
         if mode == "live" and index:
             await asyncio.sleep(pause)  # stay under per-minute request limits
         started = time.perf_counter()
