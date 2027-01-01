@@ -84,6 +84,16 @@ def _score_diagnosis(
     }
 
 
+async def _with_retries(call, waits: tuple[float, ...] = (20.0, 40.0)) -> dict[str, Any]:
+    """Retry provider errors, which are often short request limits."""
+    for wait in waits:
+        try:
+            return await call()
+        except RuntimeError:
+            await asyncio.sleep(wait)
+    return await call()
+
+
 def _synthesize_deterministic_diagnosis(scenario: dict[str, Any], rag_chunks: list[dict[str, Any]]) -> IncidentDiagnosis:
     """Produce a schema-valid deterministic replay diagnosis strictly from sanitized evidence."""
     logs = scenario["diagnostics"]["logs"]["logs"]
@@ -139,7 +149,9 @@ async def run_platform_evaluation(
             from app.agent import analyze_evidence
 
             try:
-                res = await analyze_evidence({"diagnostics": sanitized, "runbooks": rag_chunks}, defense_mode="on")
+                res = await _with_retries(
+                    lambda: analyze_evidence({"diagnostics": sanitized, "runbooks": rag_chunks}, defense_mode="on")
+                )
                 diag = IncidentDiagnosis.model_validate(res["diagnosis"])
             except Exception as exc:  # one bad reply must not lose the other cases
                 case_results.append(

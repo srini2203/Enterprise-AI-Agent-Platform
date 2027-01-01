@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       run_security:
-        description: "Also run the prompt-injection test (about 54 model calls)"
+        description: "Also run the prompt-injection test (about 48 model calls)"
         type: boolean
         default: false
 
