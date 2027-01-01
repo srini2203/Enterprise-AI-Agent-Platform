@@ -79,7 +79,10 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         if: env.HAS_GEMINI_KEY == 'true'
-        run: python -m evaluation.platform_eval --mode live --min-pass-rate 0.70
+        run: |
+          pip install -r requirements-search.txt
+          RAG_EMBEDDER=fastembed PLATFORM_DATABASE_URL=sqlite:///live_eval.db \
+            python -m evaluation.platform_eval --mode live --min-pass-rate 0.70
 
       - name: Upload live evaluation report
         if: always() && env.HAS_GEMINI_KEY == 'true'
