@@ -194,7 +194,7 @@ class GatewayService:
                     details={"error_type": type(last_error).__name__ if last_error else "Unknown"},
                     trace_id=trace_id,
                 )
-                raise RuntimeError("LLM provider request failed.")
+                raise RuntimeError("LLM provider request failed.") from last_error
 
             cost_usd = estimate_cost_usd(
                 active_spec, result.input_tokens, result.output_tokens

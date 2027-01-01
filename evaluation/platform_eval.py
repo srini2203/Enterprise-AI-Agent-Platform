@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import os
 import re
 from pathlib import Path
 import time
@@ -84,6 +85,18 @@ def _score_diagnosis(
     }
 
 
+def _root_cause_summary(exc: BaseException) -> str:
+    """Name the underlying provider error without printing its full text."""
+    seen = exc
+    while seen.__cause__ or seen.__context__:
+        seen = seen.__cause__ or seen.__context__
+    text = str(seen)
+    limits = sorted(set(re.findall(r'"quotaId":\s*"([A-Za-z0-9_-]+)"', text)))
+    return " ".join(
+        part for part in (type(seen).__name__, str(getattr(seen, "status_code", "")), " ".join(limits)) if part
+    )
+
+
 async def _with_retries(call, waits: tuple[float, ...] = (20.0, 40.0)) -> dict[str, Any]:
     """Retry provider errors, which are often short request limits."""
     for wait in waits:
@@ -135,7 +148,10 @@ async def run_platform_evaluation(
     total_cost = 0.0
     latencies: list[float] = []
 
-    for sc in scenarios:
+    pause = float(os.getenv("EVAL_PAUSE_SECONDS") or 0)
+    for index, sc in enumerate(scenarios):
+        if mode == "live" and index:
+            await asyncio.sleep(pause)  # stay under per-minute request limits
         started = time.perf_counter()
         sanitized = _validate_diagnostics(_sanitize_evidence(sc["diagnostics"]))
         rag_query = _build_rag_query_from_diagnostics(sanitized)
@@ -159,7 +175,7 @@ async def run_platform_evaluation(
                         "id": sc["id"],
                         "category": sc["category"],
                         "passed": False,
-                        "error": f"{type(exc).__name__}: {str(exc)[:200]}",
+                        "error": f"{type(exc).__name__}: {str(exc)[:200]} [{_root_cause_summary(exc)}]",
                     }
                 )
                 continue

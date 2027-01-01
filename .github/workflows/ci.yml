@@ -84,6 +84,7 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           AGENTSHIELD_MODEL: ${{ inputs.model }}
+          EVAL_PAUSE_SECONDS: "15"
         if: github.event_name == 'workflow_dispatch' && env.HAS_GEMINI_KEY == 'true'
         run: |
           pip install -r requirements-search.txt
