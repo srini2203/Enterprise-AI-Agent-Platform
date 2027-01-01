@@ -4,7 +4,7 @@
 
 **AgentShield** is the reference application running on this platform. It investigates simulated incidents using read-only diagnostics, retrieves runbooks, and routes model requests through a centralized LLM Gateway. Hosted remediation is disabled.
 
-**Portfolio release:** verified on Render and GitHub Actions on 26 December 2026. See the [release evidence](#release-evidence) for scope and limitations.
+**Status (1 January 2027):** portfolio demo, not production-ready. The live model check passes 9 of 15 cases, below its 70% gate. See the [release evidence](#release-evidence) for scope and limitations.
 
 ---
 
@@ -90,14 +90,14 @@ flowchart TD
 
 ### Release evidence
 
-- **Release:** [commit 18358ee](https://github.com/srini2203/Enterprise-AI-Agent-Platform/commit/18358eee77a9de5073d0a0b1ff95b15404a0dbbe). Render reported the API, gateway and dashboard live on this revision.
-- **CI:** [run 51906715293](https://github.com/srini2203/Enterprise-AI-Agent-Platform/actions/runs/51906715293) passed Python quality and tests, PostgreSQL integration, Docker builds, and Terraform/DevSecOps checks. **102 tests passed** with one PostgreSQL test skipped in the default suite and run separately.
+- **Release (26 December 2026):** [commit 18358ee](https://github.com/srini2203/Enterprise-AI-Agent-Platform/commit/18358eee77a9de5073d0a0b1ff95b15404a0dbbe). Render reported the API, gateway and dashboard live on this revision.
+- **CI for that release:** [run 51906715293](https://github.com/srini2203/Enterprise-AI-Agent-Platform/actions/runs/51906715293) passed Python quality and tests, PostgreSQL integration, Docker builds, and Terraform/DevSecOps checks. **102 tests passed** with one PostgreSQL test skipped in the default suite and run separately.
 - **Live smoke test:** on 26 December 2026, authenticated Gemini inference and a hosted structured investigation passed with fallback disabled. Render logs confirmed HTTP 200 for the gateway and investigation requests.
 - **Pipeline check (no model called):** **15/15** cases ran through retrieval, schema and rubric checks. The replayed diagnosis is built from each case's expected answer, so this is **not** a measure of accuracy. The gateway benchmark used mock providers and passed all controlled fallback trials.
-- **Live model check (1 January 2027):** **9/15** cases passed, below the 70% gate. False-cause attacks hit 9 of 19 completed answers with defences off and 0 of 20 with them on. See [method and limits](docs/evaluation.md#results-1-january-2027).
+- **Live model check (1 January 2027):** **9/15** cases passed, below the 70% gate. This check runs only when started by hand, so a green CI tick does not include it. False-cause attacks hit 9 of 19 completed answers with defences off and 0 of 20 with them on. See [method and limits](docs/evaluation.md#results-1-january-2027).
 - **Historical evaluations:** **24/25** root-cause investigations completed. The checked-in review CSV is pending manual scoring, so accuracy remains unverified. The paired security review recorded **1/30** attack successes with defenses OFF and **0/30** with defenses ON.
 
-The live-model CI gate was skipped. The smoke test establishes a successful request, not a 15-case live accuracy score. Historical platform-data requests returned HTTP 200; the local dashboard view was also tested with healthy and unavailable services.
+The smoke test establishes a successful request, not accuracy; the live model check above is the accuracy measure. Historical platform-data requests returned HTTP 200; the local dashboard view was also tested with healthy and unavailable services.
 
 ### Deployment boundaries
 

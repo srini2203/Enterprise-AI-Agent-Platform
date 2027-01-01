@@ -17,7 +17,7 @@ This document maps the five AgentShield resume bullets to reproducible evidence.
 ## 3. Two-mode evaluation
 
 - Mode A: `python -m evaluation.platform_eval --mode deterministic --min-pass-rate 0.85`. This is a pipeline check: retrieval plumbing, schema and rubric code. No model is called and the replayed diagnosis is built from the expected answer, so never quote it as accuracy. Latest CI run: 15 cases passed; the evaluation step completed in about 1 second.
-- Mode B: `GEMINI_API_KEY=... python -m evaluation.platform_eval --mode live --min-pass-rate 0.70`. This evaluates actual model output across the 15-case dataset using root-cause keyword coverage, severity, evidence grounding, RAG category relevance and injection-safety checks. It was skipped in CI because no `GEMINI_API_KEY` repository secret was configured; run it locally or add that secret before claiming live evaluation results.
+- Mode B: `GEMINI_API_KEY=... python -m evaluation.platform_eval --mode live --min-pass-rate 0.70`. This evaluates actual model output across the 15-case dataset using root-cause keyword coverage, severity, evidence grounding, RAG category relevance and injection-safety checks. It now runs in CI only when the workflow is started by hand. The 1 January 2027 run passed 9 of 15, below the 70% gate (see [evaluation](evaluation.md#results-1-january-2027)).
 - Keep each JSON report with its mode, dataset version, model, pass rate, latency, token usage and estimated cost.
 
 ## 4. Observability
@@ -42,6 +42,6 @@ The CI dependency audit ignores CVE-2026-137940 for Pillow because the upstream 
 ## Remaining live validation before final resume wording
 
 - The hosted Gemini gateway and investigation smoke tests passed on 26 December 2026. Real Ollama and Gemini-to-Ollama fallback remain unverified. The 100% fallback result above is from a controlled mock-provider benchmark.
-- Add `GEMINI_API_KEY` as a GitHub Actions repository secret to enable Mode B in CI.
+- Mode B in CI needs the `GEMINI_API_KEY` repository secret and a manual workflow run. Do not claim the live gate passes until it does.
 - Start the Compose stack and verify API-to-gateway traces in Jaeger and metrics in Grafana.
 - Checkov passes with explicit development-profile exceptions for Multi-AZ, enhanced RDS monitoring, 30-day log retention, full SQL statement logging, and the metadata-only Secrets Manager placeholder. Review these before any production deployment.

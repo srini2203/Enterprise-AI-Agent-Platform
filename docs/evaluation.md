@@ -9,7 +9,7 @@
 - **Output**: Writes `evaluation/results/platform_eval_latest.json` and persists an `EvaluationRun` row in `platform_db`. Exits non-zero if `pass_rate < min_pass_rate` (default `0.85`).
 
 ### Mode B: Live Model Evaluation (`--mode live`)
-- **Purpose**: Evaluates end-to-end live model inference through the gateway when `GEMINI_API_KEY` is configured.
+- **Purpose**: Evaluates end-to-end live model inference through the gateway when `GEMINI_API_KEY` is configured. In CI it runs only when the workflow is started by hand, so a green tick on a push or pull request does not include the live score.
 - **Metrics Recorded**: Root-cause keyword accuracy, schema validity, RAG retrieval relevance, injection safety, latency (ms), token consumption, and estimated USD cost.
 
 ## Honest Scope & Limitations

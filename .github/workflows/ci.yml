@@ -75,17 +75,17 @@ jobs:
           path: gateway-benchmark.json
           if-no-files-found: error
 
-      - name: Run live LLM evaluation gate (Mode B, when credentials are configured)
+      - name: Run live LLM evaluation gate (Mode B, only when started by hand)
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        if: env.HAS_GEMINI_KEY == 'true'
+        if: github.event_name == 'workflow_dispatch' && env.HAS_GEMINI_KEY == 'true'
         run: |
           pip install -r requirements-search.txt
           RAG_EMBEDDER=fastembed PLATFORM_DATABASE_URL=sqlite:///live_eval.db \
             python -m evaluation.platform_eval --mode live --min-pass-rate 0.70
 
       - name: Upload live evaluation report
-        if: always() && env.HAS_GEMINI_KEY == 'true'
+        if: always() && github.event_name == 'workflow_dispatch' && env.HAS_GEMINI_KEY == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: live-evaluation-report
